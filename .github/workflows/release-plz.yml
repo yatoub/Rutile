@@ -86,7 +86,7 @@ jobs:
           tool: cargo-semver-checks@0.49
 
       - name: Install cargo-binstall
-        uses: cargo-bins/cargo-binstall@81df5c23b0dc775b009efdfc9895c5965b7a4e40  # v1.26.1
+        uses: cargo-bins/cargo-binstall@4b6fa09d0d1ef9740a0c332e31b9ae336f97efa0  # v1.28.0
         env:
           BINSTALL_VERSION: 1.21.1
 
