@@ -1,503 +1,732 @@
 # Roadmap
 
-> **État réel au 2026-11-07 : série v0.9** (version exacte : badge Release
-> du README / `CHANGELOG.md` / fenêtre « À propos », jamais en dur ici). Ce document a été réaligné sur le
-> code livré — l'ancien décrivait encore un « MVP v0.1 » alors que le socle
-> et une grosse partie de la parité étaient déjà codés, livrés et utilisés
-> au quotidien. La numérotation a été **renumérotée** : ce qui est déjà
-> livré est marqué ✅ sous des phases A/B/C, et ce qui reste à faire est
-> priorisé en Phases 1-6 — voir `CHANGELOG.md` pour l'historique exact.
+> **État réel au 2026-12-25 : série v0.14** (version exacte : badge Release
+> du README / `CHANGELOG.md` / fenêtre « À propos », jamais en dur ici).
+> La parité avec Tilix a largement été atteinte (voir ✅ ci-dessous). Ce
+> document couvre **ce qui manque encore** pour la **parité fonctionnelle**
+> avec Tilix, priorisé par **lots** livrables et testables
+> séparément, avec une taille relative par lot.
 >
 > Analyse comparative Tilix ↔ Rutile refaite le 2026-11-03 contre le repo D
-> de Tilix (`/home/paul/Documents/PERSO/tilix`). Ce document part du
-> principe que les 4 piliers (split + broadcast + sessions + thème) sont
-> stables et utilisés au quotidien, et couvre tout ce qui manque pour la
-> **parité fonctionnelle** avec Tilix.
+> de Tilix (dépôt voisin `../tilix`), delta validé le
+> 2026-11-08, puis refait et élargi à l'UI/UX le 2026-12-25, avec la
+> **1.0.0 comme cible : remplacer Tilix**. **Le quake mode est
+> volontairement écarté** (ni repris ni planifié : tension forte avec le
+> Wayland-first de GTK4/libadwaita, et pas de demande d'usage).
+> Ce document part du principe que les 4 piliers (split + broadcast +
+> sessions + thème) sont stables et utilisés au quotidien.
 
-## ✅ Déjà livré (v0.1 → v0.9)
+## ✅ Déjà livré (v0.1 → v0.14)
 
-Ci-dessous ce qui est codé et fonctionnel aujourd'hui — le socle sur
-lequel la suite se construit.
+Le socle de parité Tilix est **codé, testé et utilisé au quotidien**. La
+liste complète des livraisons est dans `CHANGELOG.md` ; voici l'état
+réel consolidé à la série **v0.14**.
 
-### Piliers (v0.1) — stable et utilisé au quotidien
+### 4 piliers (v0.1) — stable et utilisé au quotidien
 
-- [x] Fenêtre GTK4/libadwaita minimale, un seul `vte4::Terminal`
-- [x] Modèle `split_tree.rs` : arbre binaire de splits
-  (Leaf(Terminal) / Split{Horizontal|Vertical, gauche, droite})
-- [x] Rendu `pane_view.rs` : traduction de l'arbre en `GtkPaned` imbriqués
-- [x] Split horizontal / vertical au clavier sur le pane focus
-- [x] Fermeture d'un pane + rebalance de l'arbre (le pane voisin récupère
-  l'espace), **ratio de split conservé après drag** (`split_tree.rs` gagne
-  `split_id`, `set_ratio`/`find_split_mut`, écriture ciblée depuis
-  `paned.connect_notify_local("position", ...)`)
-- [x] Navigation clavier entre panes (directionnelle, basée sur
-  `leaf_rects()` / `neighbor`)
-- [x] `broadcast.rs` : groupes de diffusion (aucun / session) + `feed_child()`
-  synchronisé sur le groupe cible, avec exclusion par pane
-- [x] Raccourcis clavier configurables (`keymap.rs` → `Keymap` TOML)
-- [x] Sessions multiples via `AdwTabView` — chaque onglet porte son propre
-  arbre de splits, indépendant des autres
-- [x] Création / fermeture / navigation entre sessions au clavier
-- [x] Thème Catppuccin Mocha embarqué via `gtk::CssProvider`
+- [x] Fenêtre GTK4/libadwaita, `vte4::Terminal`
+- [x] `split_tree.rs` (GTK-free) : arbre binaire de splits + `pane_view.rs`
+  en `GtkPaned` imbriqués ; split H/V au clavier, **ratio conservé après
+  drag**, navigation directionnelle entre panes
+- [x] `broadcast.rs` (GTK-free) : saisie synchronisée par session,
+  opt-out par pane
+- [x] Sessions multiples (`AdwTabView`), sidebar avec vignettes live,
+  détachement en nouvelle fenêtre ; raccourcis configurables (`keymap.rs`
+  → TOML)
+- [x] Thème Catppuccin (Mocha sombre par défaut, Latte clair) via
+  `gtk::CssProvider`
 
-### Phase A — Profils + palettes + persistance (v0.3) ✅
+### Profils, palettes & persistance (v0.3 / Phase 1)
 
-- [x] Modèle `Profile` : `src/profile/{mod,model,scheme}.rs`, `ProfileId` =
-  slug stable, persistance `$XDG_CONFIG_HOME/rutile/profiles.toml`,
-  `ProfileStore` (create/clone/rename/delete/défaut)
-- [x] `ColorScheme` chargé depuis `resources/schemes/bundled.toml` : les 9
-  palettes Tilix (base16-twilight-dark, linux, material, monokai, orchis,
-  solarized-dark/light, tango, yaru) + Catppuccin Mocha/Latte, surcharge
-  utilisateur via `$XDG_CONFIG_HOME/rutile/schemes/*.toml`
-- [x] `TerminalWidget::new(profile)` consomme le schéma ; page Préférences
-  "Profils" réelle (CRUD + schéma + silence + défaut)
-- [x] Persistance de session : `src/session/persist.rs` (TOML), auto-save
-  vers `$XDG_STATE_HOME/rutile/last-session.toml` à la fermeture propre,
-  auto-restore au lancement, actions `session-save-as`/`session-open` via
-  `gtk4::FileDialog`. Restaure layout + cwd + profil (pas l'état du shell,
-  comme Tilix)
-- [x] Détacher une session dans une nouvelle fenêtre (`Action::DetachSession`,
-  réutilise `build_window` + `restore_session`)
+- [x] `Profile` + `ColorScheme` TOML (`profiles.toml`, `schemes/*.toml`),
+  11 palettes (9 Tilix + Mocha/Latte)
+- [x] **Profondeur des profils** : commande perso + args, login shell,
+  `exit_action` (close/restart/hold), font/cell scale, curseur, scrollback
+  (défaut 8192), cloche, scroll on output/keystroke, 16 couleurs +
+  cursor/highlight/bold + `bold_is_bright`, **badge**, **switch auto de
+  profil** (`user@host:dir`, réévalué à l'OSC 7, logique testée GTK-free)
+- [x] Persistance de session (`session/persist.rs` TOML, auto-save/restore)
+- [x] Éditeur de profil à onglets (General / Command / Color / Scrolling)
 
-### Phase B — UX terminal : recherche, hyperliens, titres (v0.4-0.5) ✅
+### UX terminal (v0.4–0.6 / Phases 2–3, & 5 pour encodage/insert)
 
-- [x] **Recherche** : `terminal/search.rs`, barre overlay (`gtk4::Overlay`),
-  `search_set_regex`/`search_find_next|previous` (PCRE2 natif VTE),
-  Ctrl+Shift+F
-- [x] **Hyperliens** : `terminal/hyperlinks.rs` — OSC 8 + URLs nues
-  http(s) + chemins fs, `match_add_regex` pour le hover (underline + curseur
-  pointer), Ctrl+Click pour ouvrir, **whitelist de schemes**
-  (http/https/mailto/file), toggle `enable_hyperlinks`
-- [x] **Titres** : `terminal/title.rs::render_template()`
-  (`${title}/${id}/${directory}/${host}/${user}`), `GtkEditableLabel`
-  template-rendu avec rename pane/session
+- [x] **Recherche** in-terminal (PCRE2, overlay, Ctrl+Shift+F)
+- [x] **Hyperliens** : OSC 8 + URLs nues + chemins fs, hover + Ctrl+Click,
+  whitelist de schemes
+- [x] **Titres** live avec templates (`${title}/${id}/${directory}/${host}
+  /${user}`), rename pane/session
+- [x] **Notifications** de fond (cloche + silence via poll `/proc`)
+- [x] Confirmation de fermeture quand un process est au premier plan
+  (5 points de fermeture, `prompt_on_close_with_process` défaut `true`)
+- [x] **Encodage par profil** (onglet Compatibility, 221 encodages ICU)
+- [x] Copy-as-HTML, paste avancé, margin guide 80 cols, copy-on-select,
+  menu contextuel (sous-ensemble de Tilix, voir Lot 2),
+  **unsafe-paste-alert**, **insert number**, **focus au survol**
 
-### Phase C — Notifications + clavier étendu + confirmation (v0.6) ✅
+### Appearance (Phase 2) ✅
 
-- [x] **Notifications** : `terminal/monitor.rs`, poll `/proc/<pid>` via
-  `glib::timeout_add_seconds` (Linux-only), `gio::Notification` via
-  `application.send_notification()`. Silence via `connect_contents_changed`
-  + timeout par profil (`Profile::silence_seconds`). Cloche via
-  `connect_bell`. Réglage global `enable_notifications`
-- [x] **Clavier étendu** : `Action` gagne `SwitchToSessionN(u8)`,
-  `ResizePane(Direction)`, `ToggleSyncCurrentPane`, `RenameSession`,
-  `RenamePane`, `DetachSession`, `CopyAsHtml`, `PasteAdvanced`,
-  `ToggleMargin`. Table statique → `Keymap` chargé/sauvé en TOML
-  (`$XDG_CONFIG_HOME/rutile/keybindings.toml`, table statique = défauts),
-  page Préférences "Raccourcis" réelle (rebind, collision)
-- [x] **Confirmation de fermeture** : `dialogs/confirm_close.rs`, détecte un
-  process actif au premier plan par pane (`tcgetpgrp` sur le fd du PTY via
-  `vte4::Terminal::pty()`, comparé au pid du shell capturé par
-  `TerminalWidget::child_pid()`), `adw::AlertDialog` avant fermeture —
-  câblé sur les 5 points de fermeture (pane clavier/bouton header, session
-  clavier/menu/sidebar, fenêtre entière via `close-request`). Réglage
-  `Prefs::prompt_on_close_with_process` (défaut `true`, parité Tilix)
-- [x] **Divers terminal livrés** : copier en HTML (`vte4::Format::Html`),
-  paste avancé (normalisation CRLF→LF + trim espaces de fin), margin guide
-  (ligne à 80 cols), Ctrl+Shift+C/V + middle-click paste, copy-on-select,
-  context menu Tilix-parity
+- [x] Variant de thème System/Light(**Latte**)/Dark(**Mocha**, défaut)
+- [x] Transparence de fond par profil, **image de fond** + modes, style de
+  fenêtre (normal/hide-toolbar/borderless), position sidebar,
+  poignées larges, “title show when single”
 
-### Outillage / DevSecOps / packaging ✅
+### CLI (Phase 3) ✅
 
+- [x] `src/cli.rs` (clap) : `-w/-p/-t/-s/-e/-x/-a/--geometry/--maximize/
+  --minimize/--full-screen/--new-window/--new-tab/--preferences/
+  --new-process` (testé sans GTK) ; redirection des arguments + cwd vers
+  l'instance en cours ; modes d'activation (parité `new-instance`)
+
+### Signets crud + DnD sidebar (Phase 4) ✅
+
+- [x] **Signets** commandes avec dossiers imbriqués (TOML, logique testée
+  GTK-free), éditeur + picker, Ctrl+Shift+B / Ctrl+Alt+Shift+B
+- [x] **DnD sidebar** : réordonner les sessions, lâcher hors fenêtre pour
+  détacher (réutilise `detach_session`)
+
+### Paste avancé complet + triggers (Phase 5) ✅
+
+- [x] **Paste avancé complet** (`terminal/paste.rs` testé) : nettoyage,
+  alerte sûre (sudo + saut de ligne), onglet (tabs/CRLF) avec choix mémorisés
+- [x] **Insert number** (`Action::InsertNumber`, Ctrl+Shift+Alt+N) — chaque
+  pane synchronisé tape son propre numéro
+- [x] **Triggers regex→action complets** (`terminal/triggers.rs` + PR 1
+  actions passives, PR 2 actions actives, changelog v0.12/v0.13) :
+  MOTEUR par ligne logique + déduplication (plus robuste que le repère
+  Tilix), actions passives (état/titre/badge/changement de profil/
+  notification/cloche) **et actives** (envoyer texte / exécuter commande /
+  lancer un process), éditeur global + par profil, aplicables en direct
+
+### i18n + outillage + packaging (Phase 6 réalisée, partielle) ✅
+
+- [x] **i18n maison** compiled dans le binaire (`src/i18n.rs`, `build.rs` +
+  polib) : `tr()/trn()/tr_args()/n_()`, langue via `LANGUAGE`/`LC_ALL`/
+  `LC_MESSAGES`/`LANG` ; **`po/fr.po` (286 chaînes)** + anglais source.
+  Autres langues : voir Lot 6
 - [x] CI (fmt + clippy `-D warnings` + test + deny + megalinter), scorecard,
   coverage (codecov), MSRV (rust 1.92)
-- [x] Conventional Commits + release-plz automatisé (bump mineur pour
-  `feat:`), CHANGELOG
-- [x] Packaging : AUR (`rutile` source + `rutile-bin` binaire), `.deb`
-  (cargo-deb), `.rpm` (Fedora), binaire standalone, `SHA256SUMS.txt`,
-  attestations de provenance SLSA
+- [x] Conventional Commits + release-plz automatisé, CHANGELOG
+- [x] Packaging : AUR (`rutile` source + `rutile-bin`), `.deb`, `.rpm`,
+  binaire standalone, `SHA256SUMS.txt`, provenance SLSA
 - [x] Sécurité : dependabot, secret scanning, pinning SHA des actions,
   megalinter sécurité, politique `SECURITY.md`
 
 ---
 
-## 🗺️ Nouvelle roadmap — ce qui reste pour la parité Tilix
+## 🔭 Delta restant — ce qui manque pour la 1.0.0
 
-Les phases sont renumées par **ordre de dépendance et de valeur** ; chaque
-phase est livrable et testable indépendamment. Les références `M#` renvoient
-à l'écart fonctionnel identifié dans l'analyse comparative.
+**Objectif de la 1.0.0 : remplacer Tilix au quotidien.** Un utilisateur
+Tilix doit pouvoir importer sa configuration, retrouver ses gestes et
+désinstaller Tilix, aux écarts assumés près (« Hors périmètre »).
 
-### Étape 0 — Réaligner le projet (faible effort, à faire immédiatement)
+Comparaison refaite le 2026-12-25 par lecture du code des deux projets
+(Tilix `master` du 2026-06-30), en passant en revue **chaque clé** du schéma
+GSettings, chaque action, menu et option de ligne de commande. Le détail est
+dans la [matrice de parité](#matrice-de-parité), qui fait foi en cas de doute.
 
-Corriger la documentation devenue fausse et les placeholders avant toute
-nouvelle feature.
+Les bugs marqués **[reproduit]** ont été observés dans une vraie fenêtre
+Rutile (affichage virtuel `gtk4-broadwayd`) ; les autres viennent de la
+lecture du code et restent à confirmer.
 
-- [x] Mettre à jour `README.md` (features) et `GUIDELINE.md` pour refléter
-  l'état réel (série v0.6, pas le MVP v0.1). Plus aucune version en dur dans
-  la doc : le README affiche la dernière release via un badge shields.io
-- [x] Reclasser les pages Préférences placeholder comme telles et lister
-  leur contenu réel restant (Appearance/Encoding → Phase 2, Bookmarks →
-  Phase 4, Advanced → Phase 5)
-- [x] S'assurer que `CHANGELOG.md` et la page `About`/version suivent —
-  dialogue « À propos de Rutile » (menu hamburger, `adw::AboutDialog`) ; la
-  version vient de `CARGO_PKG_VERSION`, donc suit le bump de release-plz
-  sans rien toucher
+Le moteur (profils, triggers, collage avancé, CLI) est proche de Tilix ;
+l'écart restant est surtout dans l'**UI/UX** : actions, menus, barre de
+titre des panes, déplacement des terminaux à la souris, et reprise d'une
+configuration Tilix existante.
 
-### Phase 1 — Profondeur des profils (M1) — le plus gros levier de parité
+| Lot | Contenu | Taille | Dépend de | Pour la 1.0.0 |
+|---|---|---|---|---|
+| **0** | Bugs du quotidien et tests GTK | M | — | Oui |
+| **0 ter** | Fondations | L | — | Oui |
+| **0 bis** | Sessions au format JSON de Tilix | M | 0 ter | Oui |
+| **1** | Actions de terminal manquantes | M | 0 ter (registre d'actions) | Oui |
+| **2** | Interface : menus, barres, titres, sidebar | L | 1 ; 0 bis pour les options de disposition | Oui |
+| **3** | Déplacer les terminaux | L | 0 bis (profil par pane) | Oui |
+| **4** | Préférences et profils | M | 0 ter | Oui |
+| **5** | Assistants : liens, signets, encodage, mots de passe | L | 0 ter, 2 | Oui |
+| **6** | Intégration système | M | 0 ter, 1 | En partie |
+| **7** | Migration depuis Tilix | M | en deux temps : 0 bis, 1, 4, puis 5 | Oui |
+| **8** | Stabilisation et sortie | M | tous | Oui |
+| **9** | Long terme : indépendance vis-à-vis de GNOME | XL | 8 | Non, version finale |
 
-> Bloque tout ce qui dépend d'une configuration par terminal (encodage,
-> badge, triggers, commande perso, action à la sortie) — c'est le goulot
-> d'étranglement actuel : `Profile` ne porte que nom/schéma/silence.
+Tailles relatives (S/M/L), pas des durées. **Ordre conseillé** : 0, 0 ter,
+1, 0 bis, 2, 4, 3, 6, 7 (première partie), 5, 7 (fin), 8. Chaque lot se
+publie seul, en plusieurs PR.
 
-Étendre `src/profile/model.rs` (TOML, `#[serde(default)]` pour rester
-rétro-compatible) :
+Règles pour que les lots restent indépendants :
 
-- [x] **Command / spawn** : `command` personnalisée (+ args), répertoire de
-  travail par défaut, checkbox « login shell », `exit_action`
-  (`close`/`restart`/`hold`) — à la sortie du shell. Logique pure dans
-  `profile/spawn.rs` (testée), relance via un `adw::Banner` par pane, garde
-  anti-boucle si la commande sort en moins d'1 s sous `restart`. Au passage,
-  `SessionView` résout le profil par défaut à chaque nouvelle session (plus
-  de snapshot figé au démarrage)
-- [x] **Rendu** : cellule (cell width/height scale, bornée à 1.0–2.0 comme
-  vte), custom font (avec toggle « system font », lue dans GSettings
-  `org.gnome.desktop.interface monospace-font-name` ; les glyphes Powerline
-  viennent de la police elle-même, rien à faire côté vte), `text_blink_mode`
-  (never/focused/unfocused/always). Réglages regroupés dans
-  `TerminalOptions` (`#[serde(flatten)]` dans `Profile`), défauts = ceux de
-  Tilix (ex. 8192 lignes de scrollback au lieu des 512 de vte)
-- [x] **Taille initiale** (cols/rows) : couverte par `--geometry
-  COLONNESxLIGNES` (Phase 3) plutôt que par un réglage de profil — elle ne
-  sert qu'à la taille de la fenêtre à l'ouverture et interférerait avec la
-  taille restaurée par la persistance de session
-- [x] **Curseur & sélection** : forme du curseur (block/ibeam/underline),
-  mode de blink (system/on/off), `word_chars` (charset de sélection par
-  mot)
-- [x] **Scrolling** : show/hide scrollbar (terminal dans un
-  `gtk4::ScrolledWindow`, `PolicyType::External` quand masquée pour garder
-  le défilement), scroll on output, scroll on keystroke, limite de
-  scrollback (ou illimité)
-- [x] **Cloche** : terminal bell (none/sound/icon/icon+sound) — icône
-  `alarm-symbolic` (pas de `bell` dans Adwaita) dans le header du pane
-  pendant 5 s, comme Tilix
-- [x] **Couleurs étendues** : 16 couleurs + fg/bg déjà portées par schéma,
-  ajouté curseur/highlight (paires texte/fond), bold, badge + `bold_is_bright`
-  — `ProfileColors`, réglages du profil par-dessus le schéma (les schémas
-  Tilix eux-mêmes n'ont que fg/bg/palette), onglet Color de l'éditeur
-- [x] **Badge** : texte avec variables (`terminal::title`), position
-  (NW/NE/SW/SE), police (2× celle du terminal par défaut, comme Tilix, ou
-  perso), couleur (fg du schéma par défaut) — onglet Badge de l'éditeur.
-  **Écart assumé avec Tilix** : pas de dessin dans le fond de vte (le spike
-  `background-draw`/`EVENT_SCREEN` n'a pas été nécessaire), mais un
-  `gtk4::Label` en overlay semi-transparent (`terminal/badge.rs`), qui
-  ignore la souris — il passe donc *au-dessus* du texte au lieu d'en
-  dessous
-- [x] **Switch automatique de profil** : liste de règles
-  `user@host:dir` (chaque partie optionnelle, `~` développé, un répertoire
-  couvre ses sous-répertoires) dans l'onglet Advanced de l'éditeur,
-  réévaluées à chaque OSC 7 comme Tilix — premier profil qui matche, retour
-  au profil de la session quand plus rien ne matche. Logique pure dans
-  `profile/auto_switch.rs` (testée) ; le terminal ré-applique couleurs,
-  options et badge (`Appearance::apply` dans `terminal/widget.rs`) sans
-  relancer la commande. L'utilisateur est toujours l'utilisateur local (Tilix
-  ne le change que via les triggers, Phase 5)
-- [x] Éditeur de profil réel à onglets dans la fenêtre Préférences au lieu
-  du CRUD sommaire : la page Profils liste les profils (schéma, badge
-  « Default »), chaque ligne ouvre une sous-page
-  (`PreferencesWindow::push_subpage`) avec un `adw::ViewSwitcher` sur
-  General / Command / Color / Scrolling (`src/preferences/profiles.rs`).
-  Les onglets Compatibilité (encodage, Phase 2), Badge et Advanced
-  (triggers, Phase 5) seront ajoutés avec leur contenu
-- [x] Vérifier que `TerminalWidget::new(profile)` applique tous ces champs
-  au spawn et au rendu — relu champ par champ (`Appearance::apply`,
-  `apply_options`, `apply_colors`, `Spawner`). Seul écart trouvé : le délai
-  de silence des notifications lisait le profil *de la session*, pas celui
-  du terminal (split `-p`, switch automatique) — corrigé via
-  `TerminalWidget::profile_id`
+- une fonction et **son réglage** sont livrés dans le même lot ;
+- un menu n'affiche que ce qui existe : chaque lot y ajoute ses entrées ;
+- **pas de nouvelle dépendance à GNOME** : préférer les standards
+  freedesktop et les portails, et isoler ce qui est propre à un bureau
+  (prépare le lot 9) ;
+- le lot 3 peut passer avant le lot 2 si perdre des processus au détachement
+  gêne au quotidien.
 
-### Phase 2 — Appearance & encodage (M6, M5)
+### Étapes
 
-Dépend de Phase 1 pour les champs par profil ; remplit les placeholders.
+1. **Usage personnel** (lots 0, 0 ter, 1, 0 bis, 2, 4) : l'essentiel d'une
+   journée Tilix, configuration refaite à la main.
+2. **Bêta publique** (+ 3, 6, première partie de 7) : un utilisateur Tilix
+   importe ses profils, palettes et raccourcis.
+3. **1.0.0** (+ 5, fin de 7, 8).
+4. **Version finale** (+ 9) : indépendante de l'environnement de bureau.
 
-- [ ] **Appearance** (page Préférences réalisée) :
-  - [x] Variant de thème System/Light/Dark (`AdwStyleManager`) — Catppuccin
-    Latte pour le clair. `resources/catppuccin-latte.css` était en fait
-    **vide** : le CSS du chrome est maintenant séparé en structure
-    (`resources/chrome.css`, tokens `@rutile_*` uniquement) et palettes
-    (`catppuccin-{mocha,latte}.css`, des `@define-color`), rechargées en
-    direct par `app::load_theme`. **Sombre par défaut** (pas System comme
-    Tilix) : la DA de Rutile est Mocha, le clair est une option
-  - [x] Transparence de fond, par profil comme Tilix
-    (`ProfileColors::background_transparency`, onglet Color) : la fenêtre
-    est transparente (`rutile-window` dans chrome.css), chaque élément du
-    chrome peint son propre fond, le terminal applique l'alpha à son fond
-  - [x] Image de fond + mode (scale/tile/center/stretch), réglage global
-    comme Tilix : règle CSS `background-image` sur `rutile-window`, ajoutée
-    à la feuille du chrome par `app::load_theme` — visible à travers les
-    terminaux transparents uniquement. Fichier introuvable → ignoré
-  - [x] Style de fenêtre : normal / barre d'outils masquée / sans bordure
-    (`Preferences::window_style`, appliqué en direct à toutes les fenêtres
-    par `window::apply_window_preferences`). Les variantes « disable-CSD »
-    de Tilix n'ont pas d'équivalent : GTK4/libadwaita ne sait pas repasser
-    en décorations serveur. Sans barre d'outils, les Préférences restent
-    accessibles par **Ctrl+,** (nouvelle `Action::OpenPreferences`) et par
-    le menu contextuel du terminal. Au passage, un `keybindings.toml`
-    existant reçoit désormais les actions ajoutées depuis (sauf si leur
-    raccourci est déjà pris)
-  - [x] Position du panneau de sessions gauche/droite
-    (`Preferences::sidebar_position`) — Rutile n'a pas de barre d'onglets,
-    l'équivalent de la « position des onglets » de Tilix est le panneau
-    latéral, d'où seulement gauche/droite
-  - [x] Poignées larges, « show title even when single » (groupe
-    « Panes ») — défauts de Tilix (poignées fines, titre affiché).
-    `LayoutStyle` copié dans `SessionView`/`PaneView`, appliqué à chaque
-    rebuild et en direct sans rebuild (`PaneView::set_layout`)
-- [x] **Encodage** par profil (onglet Compatibility de l'éditeur) + largeur
-  CJK narrow/wide. Le crate `vte4` sûr n'enveloppe plus `set_encoding`
-  (déprécié par vte), appelé via `vte4::ffi` (`terminal/encoding.rs`) ; la
-  liste vient de `vte_get_encodings` à l'exécution (221 encodages avec ICU,
-  UTF-8 seul sinon) plutôt que des ~80 de Tilix codés en dur. Encodage
-  invalide → message, le terminal reste en UTF-8
-- [ ] Page Préférences « Encoding » globale de Tilix (choisir les encodages
-  proposés dans le menu du terminal) et sélecteur par terminal
-  (`encoding-select`)
+Si le périmètre doit être réduit, couper dans cet ordre : navigation entre
+prompts, import des mots de passe, rattachement d'une session, éditeur de
+palette. Ne pas couper : les lots 0 et 0 ter, les sessions JSON, l'import des
+profils et des raccourcis.
 
-### Phase 3 — CLI (M2)
+### Faisabilité
 
-> Débloque Nautilus (Phase 6) et facilite le quake. Ajout
-> `clap` (derive) dans un `src/cli.rs`. Vérifier comment
-> `gio::Application::run()` consomme déjà `argv` avant d'ajouter clap.
+Versions visées : GTK 4.14, libadwaita 1.5, VTE 0.76 (Ubuntu 24.04).
 
-- [x] Options (`src/cli.rs`, clap derive, testé sans GTK) :
-  `-w/--working-directory`, `-p/--profile` (id ou nom), `-t/--title`,
-  `-s/--session <path>`, `-e/--command`, `-x/--execute` (reste de la
-  ligne), `--maximize`/`--minimize`/`--full-screen`, `--geometry
-  COLSxROWS` (position `+X+Y` acceptée mais ignorée, Wayland ne laisse pas
-  placer une fenêtre), `--new-window`/`--new-tab`, `--preferences`,
-  `--new-process`. L'application passe en `HANDLES_COMMAND_LINE` : un
-  second `rutile …` remet ses arguments **et son répertoire courant** à
-  l'instance en cours, les erreurs (profil inconnu, dossier ou fichier de
-  session introuvable) s'affichent dans le terminal de l'appelant
-- [x] Mode d'activation : New Window / New Session / Split Right / Split Down
-  / Focus Window (parité Tilix `new-instance`) — réglage « On new
-  instance » (General), surchargé par `-a/--action`. Au passage : seule la
-  *première* fenêtre restaure la dernière session (une seconde fenêtre en
-  ouvrait une copie)
-
-### Phase 4 — Signets & DnD sidebar (M4, M3)
-
-- [x] **Signets** (commandes uniquement, pas de mots de passe) :
-  `src/bookmarks/` (`Bookmark{name, command, folder: Vec<String>}`, dossiers
-  imbriqués, TOML dans `$XDG_CONFIG_HOME/rutile/bookmarks.toml`, logique
-  testée sans GTK), page Préférences « Bookmarks » réelle (groupes par
-  dossier, ajout/édition/suppression, « Press Enter after inserting »
-  activé par défaut comme Tilix), `dialogs/bookmark_picker.rs` (dialogue
-  avec recherche multi-mots) et `dialogs/bookmark_editor.rs`. Ctrl+Shift+B
-  (Tilix) pour insérer, Ctrl+Alt+Shift+B pour ajouter (non lié chez Tilix,
-  mais une action sans raccourci n'apparaît pas dans la page Raccourcis) ;
-  les deux aussi dans le menu contextuel, « Ajouter » pré-rempli avec la
-  sélection. L'insertion passe par `feed_child()` → le signal `commit` →
-  les panes synchronisés la reçoivent aussi, sans code dédié. Les types
-  PATH/REMOTE (ssh/telnet/ftp/sftp) et le DnD de réorganisation des signets
-  restent en Phase 6
-- [x] **Sidebar DnD** : `gtk4::DragSource`/`DropTarget` par ligne,
-  `SessionView::move_session` → `tab_view.reorder_page()`, la liste se
-  reconstruit depuis l'ordre des pages (donc aussi l'ordre sauvegardé).
-  Lâché hors fenêtre (`DragCancelReason::NoTarget`) → détacher la session
-  (réutilise `detach_session`). Un `DropTarget` « fourre-tout » sur le
-  contenu de la fenêtre accepte les lâchers sur ses terminaux/sa barre,
-  sinon eux aussi compteraient comme « hors fenêtre »
-
-### Phase 5 — Collage avancé complet + triggers + insert number (M7, M8, M9)
-
-- [x] **Paste avancé complet** : logique pure dans `terminal/paste.rs`
-  (testée), dialogues dans `dialogs/paste.rs`. Collage simple : nettoyage
-  (espaces de fin y compris le dernier saut de ligne, `#`/`$` en tête) puis
-  alerte si le texte contient `sudo` **et** un saut de ligne (heuristique
-  de Tilix) — « Paste Anyway » ne réavertit plus dans ce terminal, comme
-  Tilix. Collage avancé (Ctrl+Shift+Alt+V) : dialogue avec le texte
-  éditable, l'alerte si besoin, tabulations → espaces et CRLF/CR → LF
-  (choix mémorisés), Ctrl+Entrée pour coller ; un texte d'une ligne est
-  collé directement. Groupe « Paste » dans General (défauts de Tilix).
-  Le texte part par `paste_text` (bracketed paste respecté) et ressort par
-  `commit`, donc les panes synchronisés le reçoivent. Le collage au clic
-  milieu reste celui de vte (pas d'alerte, comme Tilix)
-- [x] **Insert number** (`Action::InsertNumber`, Ctrl+Shift+Alt+N — non lié
-  chez Tilix) : insère le numéro du terminal, sa position dans la session
-  en ordre de lecture (`SplitTree::number_of`, renuméroté à la fermeture,
-  comme le `terminalID` de Tilix — pas le `PaneId` global). En saisie
-  synchronisée, chaque pane atteint tape **son propre** numéro (garde
-  `broadcasting` tenue pendant l'insertion, sinon le `commit` d'origine
-  rediffuserait le sien)
-- [x] **Triggers** (regex → action) — spike fait, livré en deux PR
-  (décision utilisateur) :
-  - [x] **PR 1 — moteur + actions passives + éditeur** : `terminal/triggers.rs`
-    (sans GTK, testé sur un faux écran : tous les cas du spike),
-    `terminal/trigger_runner.rs` (branchement vte + actions),
-    `preferences/triggers.rs` (éditeur). Actions : mise à jour d'état
-    (user/host/dir → titre, badge **et changement automatique de profil**,
-    utile en ssh où OSC 7 ne remonte rien), notification (si le terminal
-    n'a pas le focus, une par pane et trigger), titre, badge, cloche.
-    Triggers globaux (page Advanced, ex-placeholder) puis ceux du profil
-    (onglet Advanced), appliqués **en direct** à tous les terminaux.
-    Limite de lignes par changement (256 par défaut, comme Tilix) ;
-    5 déclenchements/s max par trigger
-  - [x] **PR 2 — actions actives** : envoyer du texte, exécuter une
-    commande, lancer un processus et taper sa sortie. Garde-fous :
-    commande découpée en argv **avant** substitution et lancée sans shell
-    (`gio::SubprocessLauncher`, dossier courant du terminal) — chaque `$n`
-    reste un seul argument ; groupes débarrassés des caractères de
-    contrôle ; échappements `\n`/`\t` seulement dans le modèle ; `$$` pour
-    un `$` littéral ; l'éditeur avertit quand un `$n` arrive dans du code
-    interprété (`sh -c`, `python -c`, `perl -e`…) et pour **tout** `$n`
-    d'un « envoyer du texte » (un shell exécuterait `$(…)`, imprimable
-    donc non filtrable) ; processus arrêté après 10 s, sortie limitée à
-    64 Kio et nettoyée ; trigger actif dépassant 5 déclenchements/s
-    **désactivé** (bannière « Réactiver ») ; texte injecté **jamais
-    diffusé** aux panes synchronisés (chacun a ses propres triggers).
-    « Insert password » attend un stockage de mots de passe (6.3)
-
-  **Résultats du spike** (vte 0.84, mesures sur une vraie fenêtre) :
-  - Le repère (ligne, colonne) de Tilix rate une ligne reçue en plusieurs
-    morceaux, une barre de progression réécrite par `\r`, et relit les
-    lignes déjà traitées en sortant de l'écran alternatif → moteur **par
-    ligne logique** avec déduplication (voir la doc de `terminal/triggers.rs`)
-  - Numéros de ligne vte absolus et croissants (même après `reset` ou
-    quand le scrollback jette des lignes) ; `text_range (r,0)→(r+1,0)` se
-    termine par `\n` à une vraie fin de ligne, sans `\n` pour une ligne
-    repliée — sauf la ligne du curseur, toujours avec
-  - **Aucun moyen de reconnaître l'écran alternatif** avec le vte standard
-    (Tilix ne traite ses triggers qu'avec son vte patché ; les termprops
-    vte ≥ 0.78 n'en parlent pas et sont au-dessus du plancher) : son
-    contenu est scanné comme le reste — documenté, couvert par la
-    déduplication et le limiteur
-  - vte regroupe énormément `contents-changed` (~22 événements pour 2 M
-    lignes) : sous gros débit, les lignes sorties du scrollback entre deux
-    événements ne sont jamais vues (Tilix pareil). Coût : négligeable
-    plafonné à 256 lignes ; sans plafond avec scrollback illimité, `yes`
-    passe de 2,5 s à 7,1 s et la boucle GTK monte à 113 ms
-  - Moteur regex : crate `regex` (temps linéaire). PCRE (`glib::Regex`)
-    sur `^(a+)+$` atteint sa limite après 30–220 ms par ligne et échoue en
-    silence → plusieurs secondes de gel par événement sur une sortie piégée
-
-### Phase 6 — Mode quake, Nautilus, signets étendus, i18n (M10, M11, M4bis) — détaillé
-
-Cette phase regroupe les fonctionnalités **explicitement différées** lors de
-l'analyse (décision utilisateur initiale) et **indépendantes** les unes des
-autres : chacune peut être traitée séparément, dans n'importe quel ordre, sur
-demande explicite. Elles n'ont **aucune dépendance croisée** entre elles,
-mais dépendent en amont de la CLI (Phase 3, pour Nautilus/quake) et de la
-profondeur des profils (Phase 1, pour les signets étendus / insert password).
-
-#### 6.1 — Mode quake / dropdown (M10)
-
-Tilix propose un terminal « quake » : une fenêtre déroulante (style
-dropdown/console) déclenchée par un raccourci global, avec hide-on-lose-focus
-et retour au focus précédent. **Tension majeure avec le Wayland-first de GTK4**
-— Tilix lui-même le désactive sur Wayland (`isWayland` check, #1314). À
-traiter en plan dédié séparé si réellement demandé :
-
-- [ ] Service D-Bus (`zbus`, seul usage de D-Bus côté Rutile jusqu'ici) +
-  raccourci global, pour basculer la fenêtre de n'importe où
-- [ ] Configuration : hauteur % (et largeur % sur X11), alignement
-  (gauche/centre/droite), position (haut/bas), tab position, show on all
-  workspaces, hide-on-lose-focus + délai, keep-on-top, moniteur actif /
-  spécifique (X11), hide headerbar
-- [ ] **Limite assumée** : sur Wayland, pas de positionnement au-dessus /
-  hide-on-lose-focus / keep-on-top fiables — le mode quake serait présent
-  mais « best-effort », comme Tilix. Recommandation : réserver à X11, ou
-  documenter clairement les limitations Wayland
-- [ ] Dépend de : CLI (Phase 3) pour les options `--quake` et géométrie ;
-  `zbus` nouveau
-
-#### 6.2 — Intégration Nautilus (M11)
-
-Extension **Nautilus-Python** (`data/nautilus/open-rutile.py`) ajoutant au
-menu contextuel :
-
-- [ ] « Open In Rutile », « Open Rutile Here », « Open Remote Rutile »
-  (ftp/sftp URIs → `ssh -t user@host [-p port] [cd dir; $SHELL]`)
-- [ ] `LocationWidgetProvider` (Nautilus < 43) : raccourci clavier nautilus
-  pour ouvrir Rutile au répertoire consulté (réutilise la table de
-  raccourcis étendue)
-- [ ] Dépend de : CLI (Phase 3) — l'extension lance `rutile -w <dir>` /
-  `rutile -e <cmd>`. À décider : distribuer le script dans les paquets
-  (deb/rpm) ou en script séparé dans le repo
-
-#### 6.3 — Signets étendus : types PATH/REMOTE + DnD + mots de passe (M4bis)
-
-La Phase 4 livre le CRUD command-only. Cette sous-phase étend aux types
-manquants de Tilix :
-
-- [ ] Types **PATH** (avec file-chooser) et **REMOTE**
-  (ProtocolType SSH/TELNET/FTP/SFTP, construction de la commande
-  `ssh`/`telnet`/`ftp`/`sftp`)
-- [ ] DnD de réorganisation des signets (before/after/into folder) —
-  `BMTreeView` Tilix
-- [ ] **Signets avec mots de passe** : dépend de **libsecret** (`secretc`/
-  bindings Rust). Attention : Tilix charge `LIBRARY_SECRET` en runtime ;
-  côté Rust, il faudra lier `libsecret-1`. Envisager **KeepassXC / SSH agent
-  / commande externe** comme alternative plus simple et sans dépendance
-  native. Réserver pour une décision utilisateur explicite (surface de
-  sécurité + dépendance native)
-- [ ] Dépend de : Phase 4 (CRUD), Phase 1 (badge/couleurs pour l'illustration
-  dans l'arbre), libsecret (nouveau) ou alternative décidée
-
-#### 6.4 — i18n / gettext complet (M12) — fait (#86)
-
-- [x] **Runtime maison, catalogues compilés dans le binaire** : `build.rs`
-  lit `po/*.po` (crate `polib`, build seulement) et génère des tables
-  triées ; `src/i18n.rs` fournit `tr()`, `trn()` (pluriels), `tr_args()`
-  (paramètres **nommés** `{name}`, une traduction peut les réordonner) et
-  `n_()` (marque une constante, traduite plus tard). Pas de `.mo` à
-  installer ni de dépendance native (`gettext-rs` lie `libintl`) : le
-  binaire autonome, le `.deb`, le `.rpm` et l'AUR sont traduits pareil.
-  Langue choisie comme gettext (`LANGUAGE`, puis `LC_ALL` / `LC_MESSAGES`
-  / `LANG` ; `C`/`POSIX` = anglais)
-- [x] **Chaînes marquées partout** (préférences, barre d'outils, menus,
-  dialogues, menu contextuel, raccourcis, notifications, bannières,
-  erreurs de lancement et de la CLI) ; les chaînes françaises codées en
-  dur (#86) passent en anglais, langue source. Les journaux (`eprintln!`)
-  et l'aide `--help` (clap) restent en anglais
-- [x] **`po/fr.po`** : 286 chaînes, traduites directement plutôt que
-  copiées du `fr.po` de Tilix (MPL-2.0 alors que Rutile est MIT) — Tilix
-  a servi de référence de vocabulaire. `Comment[fr]` dans le `.desktop`
-- [x] `scripts/update-po.sh` (xgettext ≥ 0.24 pour lire du Rust, côté
-  mainteneur seulement) ; `cargo test` vérifie que chaque traduction garde
-  ses paramètres ; les tests unitaires tournent toujours en anglais
-- [ ] Autres langues : sur contribution (procédure dans le README)
+| Point risqué | Verdict |
+|---|---|
+| Déplacer un terminal vivant entre deux fenêtres (3) | **Essayé, fonctionne** : `AdwTabView::transfer_page` garde le processus, l'écran et le shell. Reste le câblage Rutile |
+| Terminal en lecture seule (1) | **Essayé, fonctionne** : `set_input_enabled(false)` bloque aussi `feed_child`, donc la synchro et les triggers |
+| Clic droit et programmes en mode souris (2) | API standard depuis VTE 0.76 (`setup-context-menu`) : passer la feature `vte4` à `v0_76`, à valider en CI |
+| Déposer un fichier ou du texte (3) | VTE pour GTK4 ne le gère pas : à écrire avec `GtkDropTarget`, sans difficulté connue |
+| Zoom, silence, enregistrer la sortie, reset, souris masquée, Backspace/Delete | API présentes dans VTE |
+| Accélérateurs GTK avec le focus dans VTE (0 ter) | **À essayer en premier** : tout le registre d'actions en dépend. Repli : garder la capture actuelle et comparer les touches physiques |
+| Filtrer les réponses automatiques (0) | Pas d'API : reconnaître leurs séquences, sans bloquer flèches et touches de fonction |
+| Signaux du shell (6) | VTE 0.78 ou plus : optionnel, détecté à l'exécution |
+| Lire la configuration Tilix (7) | GSettings exige le schéma, absent si Tilix est désinstallé : passer par `dconf dump`, ou un fichier exporté par l'utilisateur |
+| Encodages (5) | Marchent, mais `set_encoding` est déprécié par VTE : ne pas investir au-delà de la parité |
+| Mots de passe (5) | `oo7` à valider au début du lot |
 
 ---
 
-## Ordre de dépendance
+## Lot 0 — Bugs du quotidien
 
-```
-Étape 0 (docs) → Phase 1 (profondeur profils)
-  → Phase 2 (appearance + encodage)     ← dépend de 1
-  → Phase 3 (CLI)                        ← indépendante de 1 (peut démarrer en parallèle)
-  → Phase 4 (signets CRUD + DnD sidebar) ← indépendante de 1
-  → Phase 5 (paste + triggers + insert)  ← dépend de 1 (champs pastes par profil)
-  → Phase 6 (différé, indépendantes entre elles) ← 6.2/6.3 dépendent de 3/4/1
-```
+- [ ] **Tests GTK automatisés** (M, en premier) : `gtk4-broadwayd` sous
+  `dbus-run-session` permet d'ouvrir une vraie fenêtre sans écran. Y mettre
+  un test par bug ci-dessous, d'abord en local puis en CI.
+- [ ] **Notifications perdues sous GNOME** (S) : l'application s'appelle
+  `dev.rutile.Rutile` mais son fichier s'installe sous `rutile.desktop`. GNOME
+  Shell cherche `dev.rutile.Rutile.desktop` et rejette la notification s'il ne
+  le trouve pas. Renommer le fichier partout (`.deb`, `.rpm`, AUR) ; l'icône
+  sous Wayland et l'activation D-Bus en dépendent aussi.
+- [ ] **Dossier perdu au split** (S) **[reproduit]** : un split ou une
+  nouvelle session s'ouvre dans le dossier où **Rutile** a été lancé, pas
+  dans celui du terminal courant (Tilix : `currentLocalDirectory`). Quand le
+  shell n'envoie pas OSC 7, se rabattre sur `/proc/<pid>/cwd` — ce qui évite
+  aussi l'avertissement « VTE mal configuré » de Tilix. La sauvegarde de
+  session dépend du même OSC 7 et profite du même repli.
+- [ ] **Focus volé** (S) **[reproduit]** : quand un pane *en arrière-plan* se
+  termine, le focus saute au premier pane de la session, et la frappe en
+  cours part dans un autre terminal. Ne rien changer si le pane fermé
+  n'avait pas le focus ; sinon revenir au dernier utilisé (Tilix :
+  `mruTerminals`).
+- [ ] **Saisie synchronisée** (S) **[reproduit]** : les réponses automatiques
+  du terminal (position du curseur `ESC[6n`, attributs `ESC[c`) sont
+  diffusées aux autres panes, qui les reçoivent comme du texte tapé. Tilix
+  n'en filtre que deux, en dur (son bug #888) : viser un filtre général.
+- [ ] **`-e` avec arguments** (S) **[reproduit]** : `rutile -e ls -l` est
+  refusé, seul `rutile -e "ls -l"` passe. Beaucoup de lanceurs utilisent la
+  première forme ; l'accepter comme `-x`.
+- [ ] **« Commande terminée » à tort** (M) : la détection suit le temps CPU
+  **du shell**, qui ne compte pas ses enfants en cours. Une commande longue
+  et muette est donc annoncée finie alors qu'elle tourne. Utiliser le groupe
+  de processus au premier plan (`tcgetpgrp`, déjà dans `confirm_close.rs`),
+  et les signaux du shell quand VTE les fournit (voir lot 6).
+- [ ] **Collage au clic milieu et `Shift+Insert`** (S) : gérés par VTE, ils
+  contournent l'alerte de collage dangereux et le nettoyage. Les reprendre
+  sans réintroduire le double collage (issue #39).
+- [ ] **Bouton maximiser** (S) : splitter au clavier annule la maximisation,
+  mais l'icône du pane reste sur « Restaurer ».
+- [ ] **Accents / touches mortes** (S, issue #103) : cassés avec la méthode
+  de saisie par défaut (signalé sous KDE) ; correctif annoncé par un
+  contributeur.
+- [ ] **Taille de fenêtre** (S) : `window_width`/`window_height` sont
+  sauvegardés mais jamais relus (900×600 en dur). Restaurer aussi l'état
+  maximisé (Tilix : option `window-save-state`).
 
-Phases 3 et 4 sont **parallélisables** avec 1 (aucune dépendance blocante) :
-si la profondeur des profils est le chantier long, la CLI et le DnD sidebar
-peuvent avancer en même temps.
+**Vérification** : chaque bug corrigé a son test.
 
-## Vérification par phase
+---
 
-Après chaque phase :
+## Lot 0 ter — Fondations
+
+- [ ] **Configuration partagée** (M) : chaque fenêtre charge ses propres
+  `Preferences`/`ProfileStore`/`Keymap` et `save()` réécrit tout le
+  fichier, donc deux fenêtres peuvent s'écraser. À remonter au niveau
+  application.
+- [ ] **Fichiers de configuration sûrs** (S) : un TOML illisible est remplacé
+  en silence par les défauts, puis **écrasé** au premier réglage modifié.
+  Garder une copie, prévenir l'utilisateur, et écrire de façon atomique
+  (fichier temporaire puis renommage).
+- [ ] **Profils appliqués en direct** (M) : modifier un profil ne touche pas
+  les terminaux ouverts (seuls les triggers sont rechargés).
+- [ ] **Registre d'actions unique** (M) : menus, boutons et raccourcis
+  passent par les mêmes actions (Tilix : `GAction`). Une action doit
+  pouvoir exister **sans raccourci**, ce que `Keymap` ne permet pas.
+- [ ] **Raccourcis dépendants du clavier** (M) **[reproduit]** : la table
+  compare le caractère produit. `Ctrl+Shift+1` ne marche pas en QWERTY (la
+  touche donne `!`), et Verr. Maj. désactive tous les `Ctrl+Shift+lettre`. À
+  traiter avec le registre d'actions (accélérateurs GTK).
+
+**Vérification** : deux fenêtres modifient des réglages différents sans se
+les perdre ; les raccourcis marchent en QWERTY et avec Verr. Maj. ;
+un changement de police s'applique aux terminaux ouverts.
+
+---
+
+## Lot 0 bis — Sessions au format JSON de Tilix
+
+Import **et** export compatibles avec les fichiers de session Tilix (arbre
+`Session` / `Paned` / `Terminal`, presque identique à `SplitTree`).
+
+| Champ Tilix | Côté Rutile |
+|---|---|
+| `orientation`, `ratio`, `child1`/`child2` | Correspondance directe ; `position` en secours pour les vieux fichiers sans `ratio` |
+| `directory`, `name` | Déjà présents |
+| `profile` (par terminal) | Un seul profil par session aujourd'hui : à étendre. UUID Tilix inconnu → profil par défaut + avertissement |
+| `synchronizedInput` (par session **et** par terminal) | Groupe commun à toute la fenêtre, exclusion par pane non sauvegardée : à passer par session et à enregistrer |
+| `maximized`, titre, badge, commande et lecture seule par terminal | Absents : à ajouter |
+
+- [ ] **Modèle de session enrichi** : profil, titre, badge, commande, lecture
+  seule, exclusion de synchro et état maximisé par pane, synchro par session
+  (`#[serde(default)]` pour relire les fichiers existants).
+- [ ] **`session/tilix_json.rs`**, sans GTK : lecture et écriture, testées en
+  aller-retour et sur de vrais fichiers Tilix. Dépendance : `serde_json`.
+- [ ] **Enregistrer** en JSON (« Enregistrer » et « Enregistrer sous ») ;
+  **ouvrir** JSON et anciens TOML, y compris avec `rutile -s`, **répétable**
+  comme dans Tilix. La sauvegarde automatique reste en TOML.
+- [ ] **Ouvrir ajoute** la session aux autres, comme Tilix : aujourd'hui
+  toutes les sessions en cours sont fermées sans confirmation.
+- [ ] **Erreurs visibles** dans l'interface (aujourd'hui `eprintln!`).
+- [ ] **Sécurité** : un fichier peut contenir des commandes à lancer. Les
+  montrer et demander confirmation avant exécution.
+
+Un fichier Tilix contient **une** session, un TOML Rutile **toute la
+fenêtre** : l'export porte sur la session courante, ou produit un fichier
+par session. Tilix lit les champs par nom : des champs propres à Rutile
+peuvent être ajoutés sans l'empêcher d'ouvrir le fichier.
+
+**Vérification** : un fichier enregistré par Tilix s'ouvre dans Rutile avec
+la même disposition, et inversement.
+
+---
+
+## Lot 1 — Actions de terminal manquantes
+
+- [ ] **Affichage** : zoom avant/arrière/normal, option Ctrl+molette, plein
+  écran, défilement par ligne et par page.
+- [ ] **Terminal** : lecture seule, reset, reset et effacer (diffusés aux
+  panes synchronisés), enregistrer la sortie, ouvrir le dossier courant.
+- [ ] **Surveillance du silence** par terminal, à activer à la demande, avec
+  un défaut par profil (`notify-silence-enabled`). Tilix prévient quand la
+  sortie **reprend** après un silence, Rutile quand elle s'arrête.
+- [ ] **Navigation** : terminal 1 à 10, suivant/précédent, split
+  automatique, session 10, réordonner les sessions.
+- [ ] **Au clavier** : maximiser un pane, tout sélectionner/désélectionner,
+  coller la sélection primaire, afficher la sidebar, nouvelle
+  fenêtre, ouvrir/enregistrer une session, modifier le profil courant.
+- [ ] **Saisie synchronisée à la demande** (S, prioritaire) : un raccourci
+  l'active et la désactive pour la session courante (l'état est commun à
+  toute la fenêtre aujourd'hui : le passer par session ici, le lot 0 bis
+  s'en servira). Seul le menu contextuel permet de l'activer ;
+  `Ctrl+Shift+S` ne fait qu'exclure un pane.
+  Proposition : `Ctrl+Shift+S` pour la session, `Ctrl+Shift+Alt+S` pour
+  l'exclusion, en convertissant les `keybindings.toml` existants.
+  - **Jamais active par défaut** : ni dans une nouvelle session, ni au
+    démarrage. Aujourd'hui la restauration automatique la réactive si elle
+    l'était à la fermeture. Seule l'ouverture explicite d'un fichier de
+    session peut la rétablir.
+  - **Discrète quand elle est coupée** : une seule entrée à cocher dans les
+    menus au lieu des deux lignes actuelles, aucun bouton dans les panes. Bien
+    visible quand elle est active.
+- [ ] **`Ctrl+C` intelligent** : affecté à « Copier », il copie s'il y a une
+  sélection et interrompt le programme sinon (Tilix le fait).
+- [ ] **Recherche** : options casse, mot entier, regex et boucle, avec leurs
+  valeurs par défaut réglables ; raccourcis résultat suivant/précédent ;
+  erreur visible si le motif est invalide. Aujourd'hui tout est traité comme
+  une regex sensible à la casse et l'erreur est silencieuse.
+
+**Vérification** : fermer Rutile avec la synchro active puis le relancer
+donne une saisie non synchronisée ; le zoom ne casse pas la disposition ;
+un pane en lecture seule refuse la saisie, y compris synchronisée.
+
+---
+
+## Lot 2 — Interface
+
+- [ ] **Titre de pane** : menu déroulant (profils, recherche, lecture seule,
+  signets… ; encodage et mots de passe s'y ajoutent au lot 5), double-clic pour
+  maximiser, clic milieu pour fermer (option), icônes lecture seule et nouvelle
+  sortie, styles normal/réduit/masqué (`terminal-title-style`), option
+  Ctrl+clic pour renommer.
+- [ ] **Options de disposition** par terminal (Tilix : « Layout Options ») :
+  titre, badge et commande propres à ce terminal, enregistrés avec la
+  session.
+- [ ] **Menu contextuel** : ouvrir/copier le lien, sous-menus, raccourcis
+  affichés, touche Menu ; maximiser et fermer quand le titre est masqué.
+- [ ] **Clic droit et programmes en mode souris** (`vim`, `htop`) : vérifier
+  que le programme reçoit bien le clic, comme dans Tilix.
+- [ ] **Icônes de split** (S, faisable sans attendre le reste du lot) : deux
+  icônes façon Tilix (ajouter à droite / en bas) à la place des textes
+  « Split ↔ » et « Split ↕ », dans la barre d'outils et, côte à côte, dans le
+  menu contextuel. Adwaita n'en a pas d'équivalent : dessiner deux icônes
+  symboliques embarquées dans le binaire, avec infobulle et nom accessible.
+- [ ] **Barre d'outils** : compteur de sessions « 1 / 3 », boutons nouvelle
+  session et recherche. Infobulles tirées de la table de raccourcis
+  (`Ctrl+Shift+O` écrit en dur aujourd'hui).
+- [ ] **Menu principal** : nouvelle fenêtre, enregistrer, renommer la
+  session, synchroniser la saisie, raccourcis.
+- [ ] **Sidebar** : numéro et compteur de notifications par session,
+  navigation au clavier.
+- [ ] **Titres** : modèles réglables pour l'application, la session et le
+  terminal, ce dernier par profil (« Session N » et « Rutile » aujourd'hui).
+- [ ] **Variables de titre** : il en manque 16 — `${iconTitle}`, `${process}`,
+  `${columns}`, `${rows}`, `${hostname}`, `${username}`, `${appName}`,
+  `${sessionName}`, `${sessionNumber}`, `${sessionCount}`,
+  `${terminalCount}`, `${terminalNumber}`, `${activeTerminalTitle}` et
+  `${status.*}`. Garder `${host}`/`${user}` comme alias. Attention :
+  `${id}` est le numéro du terminal dans Tilix, un identifiant interne ici.
+- [ ] **Fermeture** : la confirmation liste les programmes en cours et propose
+  « ne plus demander ».
+- [ ] **Divers** : assombrissement des panes inactifs (réglable par profil),
+  fenêtre des raccourcis, vraie icône d'application (les icônes de Tilix sont
+  en LGPL/CC-BY-SA : en dessiner une plutôt que la reprendre).
+
+**Vérification** : chaque commande est accessible à la souris, même barre
+d'outils et titres de panes masqués.
+
+---
+
+## Lot 3 — Déplacer les terminaux
+
+- [ ] **Préalable** : `PaneId` et `SessionId` repartent de 0 dans **chaque
+  fenêtre** **[reproduit]**, et le câblage des panes (`context_menu::attach`)
+  capture la fenêtre et la session d'origine. Rendre les identifiants uniques
+  dans tout le processus et recâbler un pane déplacé. Sans cela, déposer une
+  session sur la sidebar d'une autre fenêtre peut déjà y déplacer la mauvaise.
+- [ ] **Glisser un pane** par son titre (ou Alt+glisser dans le terminal,
+  utile quand le titre est masqué) vers un bord d'un autre pane, une autre
+  session ou une nouvelle fenêtre. Logique d'arbre dans `split_tree.rs`,
+  testée sans GTK.
+- [ ] **Détacher une session sans la tuer** : aujourd'hui des shells neufs
+  sont relancés et les anciens fermés sans confirmation, donc un `ssh` ou
+  un `vim` en cours est perdu. Déplacer les widgets vivants.
+- [ ] **Rattacher une session** en la déposant dans une autre fenêtre.
+- [ ] **Déposer un fichier** (chemin quoté pour le shell) ou du texte dans un
+  terminal. Le texte passe par l'alerte de collage dangereux.
+
+**Vérification** : un `vim` ouvert survit à un déplacement de pane et à un
+détachement de session.
+
+---
+
+## Lot 4 — Préférences et profils
+
+- [ ] **Profil** : taille par défaut, colonne de la marge (80 en dur), touches
+  Backspace/Delete, raccourci dédié.
+- [ ] **Couleurs** : éditeur de palette, texte et fond personnalisés, couleurs
+  du thème, import et export (fichiers à la main aujourd'hui).
+- [ ] **Général** : masquer la souris pendant la saisie, demander le nom et le
+  profil à la création d'une session, confirmer la fermeture de plusieurs
+  sessions et la suppression d'un profil, notification de fin de commande
+  séparée de la cloche, barre de défilement superposée ou non.
+- [ ] **Raccourcis** : désactiver un raccourci ou tous, réinitialiser, avertir
+  d'un conflit (l'ancien raccourci est retiré sans prévenir), préréglage
+  « Tilix ».
+
+**Vérification** : chaque réglage s'applique aux terminaux ouverts et
+survit à un redémarrage.
+
+---
+
+## Lot 5 — Assistants
+
+- [ ] **Hyperliens personnalisés** (regex → commande), globaux et par profil.
+  Garder la liste blanche de schémas et découper les arguments **avant**
+  substitution, comme les triggers (Tilix passe par un shell).
+- [ ] **Détection d'URL élargie** (`ftp`, `sftp`, courriel, `www.` sans
+  schéma…). Refuser un lien `file://` qui désigne une autre machine.
+- [ ] **Signets chemin et SSH** (protocole, hôte, port, utilisateur,
+  paramètres), réorganisation par glisser-déposer.
+- [ ] **Encodage** : liste globale proposée et choix par terminal. Remplace la
+  page « Coming later » des préférences.
+- [ ] **Mots de passe** via le Secret Service, action « insérer un mot de
+  passe » (option : suivi d'Entrée) et trigger associé. Stockage pressenti :
+  `oo7` (Rust pur, sans dépendance native), à valider au début du lot.
+
+**Vérification** : changer l'encodage d'un terminal n'affecte que lui ; un
+mot de passe enregistré s'insère par l'action et par un trigger.
+
+---
+
+## Lot 6 — Intégration système
+
+### Pour la 1.0.0
+
+- [ ] **Notifications** : un clic ramène au bon terminal (`activate-terminal`
+  dans Tilix) ; notification avec le code de retour quand le shell le donne.
+- [ ] **Signaux du shell** : essai technique d'abord. Tilix dépend d'un **VTE
+  patché**, mais le VTE **standard** annonce depuis la 0.78 le prompt, le
+  début et la fin d'une commande (`vte.shell.precmd`, `preexec`,
+  `postexec`). Ubuntu 24.04 livre une version plus ancienne : détecter à
+  l'exécution, **sans relever** la feature `v0_72`, et garder un repli.
+- [ ] **Navigation entre prompts** (si l'essai est concluant) : absente
+  proprement quand VTE est trop ancien.
+- [ ] **Terminal par défaut** : fichier `.desktop` complété (`StartupNotify`,
+  actions nouvelle fenêtre/session/préférences, activation D-Bus),
+  alternative `x-terminal-emulator` dans le `.deb`, essai avec
+  `xdg-terminal-exec`.
+- [ ] **Extension Nautilus** « Ouvrir dans Rutile » (`rutile -w <dir>`), y
+  compris pour un dossier distant (`ssh`).
+- [ ] **Ligne de commande** : `--focus-window`, `--window-style`, et `-a` avec
+  n'importe quelle action (il n'accepte que les 5 modes d'ouverture).
+  Accepter les noms d'actions Tilix (`session-add-right`, `app-new-window`…)
+  pour ne pas casser les scripts.
+- [ ] **Environnement** : variables de proxy GNOME, `PWD` pour les liens
+  symboliques, identifiant de terminal (`RUTILE_ID`, équivalent de
+  `TILIX_ID`) avec lequel `-a` sait depuis quel terminal il est appelé.
+- [ ] **Distribution** : page de manuel, metainfo.
+
+### Après la 1.0.0
+
+- [ ] **Flatpak** : lancer le shell de l'hôte demande un chantier dédié
+  (environ 300 lignes dans Tilix).
+- [ ] **Autres langues** : après les lots 1 à 5, qui ajoutent beaucoup de
+  texte.
+
+### i18n
+
+- Le moteur et le français sont livrés (286 chaînes sur 286, PR #98).
+- **En continu** : chaque lot livre ses chaînes et leur traduction française
+  dans la même PR (`scripts/update-po.sh`).
+- Tilix a 47 catalogues, mais seules 89 de nos 287 entrées correspondent
+  exactement (vérifié en `de`, `es`, `it`, `pt_BR`) : une amorce d'environ
+  30 %, à relire.
+- **Licence à vérifier avant toute reprise** : Tilix est en MPL-2.0, Rutile
+  en MIT.
+
+**Vérification** : cliquer une notification ouvre le bon terminal ; les
+commandes `tilix …` d'un script marchent en remplaçant le nom du programme ;
+`man rutile` fonctionne.
+
+---
+
+## Lot 7 — Migration depuis Tilix
+
+Sans lui, remplacer Tilix oblige à tout reconfigurer à la main.
+
+Deux temps : profils, palettes, raccourcis, triggers et sessions d'abord ;
+hyperliens, signets et mots de passe après le lot 5.
+
+- [ ] **Import en un clic**, proposé au premier lancement si une
+  configuration Tilix existe, et disponible ensuite dans les préférences.
+  Lecture seule côté Tilix, aperçu avant d'écrire, rapport de ce qui n'a pas
+  pu être repris.
+- [ ] **Profils et réglages** : lus par `dconf dump /com/gexperts/Tilix/`, même
+  si Tilix est désinstallé, ou depuis ce même export en fichier. dconf ne
+  stocke que les valeurs modifiées : les autres prennent le défaut **de
+  Tilix**, pas celui de Rutile.
+- [ ] **Identifiants** : garder la correspondance UUID Tilix → profil Rutile,
+  pour que les sessions JSON (lot 0 bis) retrouvent leur profil.
+- [ ] **Palettes** : lire les `schemes/*.json` de Tilix (utilisateur et
+  système) tels quels.
+- [ ] **Raccourcis, triggers, hyperliens** : convertis vers le registre
+  d'actions. Les commandes importées sont montrées avant d'être activées.
+- [ ] **Signets** (`bookmarks.json`), dossiers compris.
+- [ ] **Mots de passe** : relire les entrées Tilix du Secret Service, sur
+  demande explicite.
+- [ ] **Guide de migration** : correspondances, écarts assumés, équivalents.
+
+Logique de conversion sans GTK, testée sur des exports dconf anonymisés.
+
+**Vérification** : une configuration Tilix réelle donne dans Rutile les mêmes
+couleurs, polices, raccourcis et profils, sans retouche.
+
+---
+
+## Lot 8 — Stabilisation et sortie de la 1.0.0
+
+- [ ] **Matrice de parité** : plus aucun ❌ ni 🟡 hors de ceux prévus après la
+  1.0.0.
+- [ ] **Formats figés** : numéro de version dans chaque fichier TOML, et test
+  de relecture des fichiers de la série 0.x. Une action inconnue dans
+  `keybindings.toml` ne doit plus faire perdre toute la table.
+- [ ] **Usage réel** : quelques semaines avec Tilix désinstallé, sous GNOME et
+  KDE, Wayland et X11, sans bug bloquant.
+- [ ] **Performance** : comparer avec Tilix le démarrage, la mémoire à 20
+  terminaux et une sortie massive. Rutile relève aussi le CPU de chaque
+  terminal toutes les 2 secondes : mesurer.
+- [ ] **Accessibilité** : navigation complète au clavier, noms des boutons à
+  icône pour les lecteurs d'écran.
+- [ ] **Documentation** : README (il annonce encore des chantiers terminés et
+  le quake mode), `GUIDELINE.md`, captures d'écran.
+- [ ] **Version** : release-plz reste en 0.x tout seul ; fixer `1.0.0` à la
+  main dans `Cargo.toml` pour cette sortie.
+
+---
+
+## Lot 9 — Long terme : indépendance vis-à-vis de GNOME
+
+**Objectif de la version finale : Rutile ne dépend d'aucun environnement de
+bureau.** Même niveau de fonctions et d'intégration sous GNOME, KDE Plasma,
+XFCE, COSMIC, Sway ou Hyprland, sans composant GNOME à installer.
+
+GTK4 et VTE **restent** : ils viennent de l'écosystème GNOME mais ne
+demandent aucun bureau particulier. Les remplacer serait une autre
+réécriture.
+
+État des lieux (2026-12-25) :
+
+| Dépendance | Aujourd'hui | Cible |
+|---|---|---|
+| **libadwaita** | 19 fichiers ; surtout les préférences, plus la fenêtre, les onglets internes, les dialogues et le thème clair/sombre | GTK4 seul |
+| **Police système** | GSettings `org.gnome.desktop.interface` | Portail Settings, puis réglage GTK, puis police monospace de fontconfig |
+| **Notifications** | `GNotification`, clic à venir (lot 6) | Vérifiées sur chaque bureau, y compris sans service de notification |
+| **Proxy** (lot 6) | Réglages GNOME prévus | Variables d'environnement déjà présentes d'abord, réglages du bureau ensuite |
+| **Gestionnaire de fichiers** (lot 6) | Nautilus prévu | Aussi Dolphin, Thunar et Nemo |
+| **Mots de passe** (lot 5) | Secret Service (standard) | Testé avec GNOME Keyring, KWallet et KeePassXC ; message clair sans service |
+| **Icônes** | Noms du thème Adwaita | Embarquées dans le binaire |
+| **Présentation** | « GNOME-native » dans les paquets et le `.desktop` | Texte neutre |
+
+### Étape A — Aucune hypothèse sur le bureau
+
+- [ ] **Remplacer les accès propres à GNOME** par ceux du tableau, avec un
+  repli quand un service manque.
+- [ ] **Icônes embarquées** (M) : aucune icône manquante avec Breeze, Papirus
+  ou sans thème installé.
+- [ ] **Matrice de test** (M) : GNOME, KDE, XFCE, COSMIC et un gestionnaire en
+  pavage, sous Wayland et X11 quand il existe. Saisie et accents (issue
+  #103), presse-papiers, glisser-déposer, notifications.
+- [ ] **Textes et documentation** neutres.
+
+Cette étape apporte l'essentiel aux utilisateurs et peut commencer dès la
+1.0.0.
+
+### Étape B — Sortir de libadwaita
+
+Objectif ferme (décidé le 2026-12-25), pas une option : la version finale ne
+dépend plus de libadwaita.
+
+- [ ] **Module `ui/`** (M) : regrouper d'abord les usages de `adw::` derrière
+  nos propres composants (ligne de réglage, dialogue, bannière), sans rien
+  changer à l'écran. La suite se fait alors écran par écran.
+- [ ] **Sessions** (M) : remplacer `AdwTabView` par une pile GTK. À faire avec
+  un test : le déplacement d'une session vivante (lot 3) s'appuie dessus.
+- [ ] **Préférences** (L) : c'est le plus gros morceau, avec 7 types de
+  composants à remplacer.
+- [ ] **Fenêtre et décorations** (M) : au choix, barre de Rutile ou
+  décorations du bureau. Rend possible l'option « désactiver les CSD » de
+  Tilix, écartée tant que libadwaita est là.
+- [ ] **Thème** (M) : Catppuccin embarqué, clair/sombre suivi par le portail,
+  couleur d'accent du bureau respectée, contraste élevé.
+- [ ] **Retirer la dépendance** du `Cargo.toml` et des paquets.
+
+**Vérification** : `ldd rutile` ne cite plus libadwaita ; dans une session
+sans aucun composant GNOME, toutes les fonctions marchent ou expliquent ce
+qui manque ; aucune régression visuelle ou d'accessibilité sous GNOME.
+
+---
+
+## Matrice de parité
+
+Toutes les clés GSettings de Tilix, regroupées. ✅ fait · 🟡 partiel ·
+❌ absent · ➖ sans objet ou écarté.
+
+### Réglages généraux
+
+| Tilix | État | Lot / remarque |
+|---|---|---|
+| `new-instance-mode`, `close-with-last-session`, `focus-follow-mouse`, `copy-on-select` | ✅ | Deux défauts diffèrent, voir « À trancher » |
+| `unsafe-paste-alert`, `paste-*`, `advanced-paste-*` | 🟡 | 0 : contournés au clic milieu |
+| `theme-variant`, `background-image`, `background-image-mode`, `enable-wide-handle`, `sidebar-on-right`, `terminal-title-show-when-single` | ✅ | |
+| `prompt-on-close-process`, `bookmark-include-return`, `triggers*` | ✅ | |
+| `window-style` | 🟡 | `disable-csd*` écartés jusqu'au lot 9 |
+| `notify-on-process-complete` | 🟡 | 0, 4, 6 |
+| `window-state`, `window-save-state` | ❌ | 0 |
+| `control-scroll-zoom`, `search-default-*`, `always-use-regex-in-search` | ❌ | 1 |
+| `app-title`, `session-name`, `terminal-title-style`, `middle-click-close`, `control-click-titlebar`, `process-monitor` (`${process}`) | ❌ | 2 |
+| `auto-hide-mouse`, `prompt-on-new-session`, `prompt-on-close`, `prompt-on-delete-profile`, `accelerators-enabled`, `use-overlay-scrollbar` | ❌ | 4 |
+| `encodings`, `custom-hyperlinks`, `password-include-return` | ❌ | 5 |
+| `set-proxy-env` | ❌ | 6 |
+| `use-tabs`, `tab-position` | ❌ | Voir « À trancher » |
+| `recent-session-files` | ➖ | Enregistré par Tilix mais jamais affiché dans son interface |
+| `enable-transparency`, `background-image-scale`, `menu-accelerator-enabled`, `warn-vte-config-issue` | ➖ | Propres à GTK3, ou rendus inutiles par le repli `/proc` |
+| `quake-*` (14 clés) | ➖ | Hors périmètre |
+
+### Profils
+
+| Tilix | État | Lot / remarque |
+|---|---|---|
+| Police, espacement, curseur, clignotement, cloche, défilement, `select-by-word-chars`, `cjk-utf8-ambiguous-width` | ✅ | |
+| Commande, `login-shell`, `exit-action`, `encoding`, `automatic-switch`, `triggers`, `badge-*` | ✅ | |
+| Couleurs du curseur, de la sélection, du gras, `bold-is-bright`, transparence | ✅ | |
+| `palette`, `foreground-color`, `background-color` | 🟡 | 4 : par fichier de palette seulement |
+| `notify-silence-*` | 🟡 | 1 |
+| `draw-margin` | 🟡 | 4 : 80 en dur |
+| `default-size-*`, `shortcut`, `backspace-binding`, `delete-binding`, `use-theme-colors` | ❌ | 4 |
+| `terminal-title`, `dim-transparency-percent` | ❌ | 2 |
+| `allow-bold`, `rewrap-on-resize` | ➖ | Dépréciés par VTE (0.60, 0.58) ; Rutile garde leur défaut Tilix, activé |
+| `custom-hyperlinks` | ❌ | 5 |
+
+### Actions
+
+| Tilix | État | Lot / remarque |
+|---|---|---|
+| Fermer, copier (texte/HTML), coller, collage avancé, numéro, signets, marge | ✅ | |
+| Split à droite/en bas, naviguer et redimensionner dans les 4 directions | ✅ | Raccourcis par défaut différents |
+| Sessions : nouvelle, fermer, renommer, suivante/précédente, 1 à 9 | ✅ | |
+| Maximiser, tout sélectionner, synchro de session, sidebar, ouvrir et enregistrer sous | 🟡 | 1 : à la souris seulement |
+| Rechercher | 🟡 | 1 : options, suivant/précédent au clavier |
+| Synchro par terminal | ✅ | |
+| Zoom, plein écran, défilement, lecture seule, reset, enregistrer la sortie, dossier courant, silence, désélectionner, terminal N, suivant/précédent, split auto, session 10, réordonner au clavier, nouvelle fenêtre, coller la sélection | ❌ | 1 |
+| Enregistrer la session (sans « sous ») | ❌ | 0 bis |
+| `layout`, `title-style`, fenêtre des raccourcis, ouvrir/copier le lien | ❌ | 2 |
+| Modifier le profil courant, choisir un profil | ❌ | 1, 2 |
+| Mot de passe, choisir un encodage | ❌ | 5 |
+| Prompt suivant/précédent, `nautilus-open` | ❌ | 6 |
+
+### Ligne de commande
+
+| Tilix | État | Lot / remarque |
+|---|---|---|
+| `-w`, `-p`, `-t`, `-x`, `--maximize`, `--minimize`, `--full-screen`, `--new-process`, `--preferences` | ✅ | |
+| `-e` | 🟡 | 0 : arguments séparés refusés |
+| `-s` | 🟡 | 0 bis : une seule fois, TOML seulement |
+| `-a` | 🟡 | 6 : 5 actions seulement |
+| `--geometry` | 🟡 | Taille seulement : Wayland interdit la position |
+| `--focus-window`, `--window-style` | ❌ | 6 (`-a focus-window` existe) |
+| `-q`, `-g` | ➖ | Quake écarté ; `--group` est expérimental dans Tilix |
+
+---
+
+## Hors périmètre
+
+- **Quake mode** : écarté (tension avec le Wayland-first de GTK4). C'est le
+  seul usage de Tilix que la 1.0.0 ne remplace pas : le dire clairement dans
+  le guide de migration.
+- **Désactivation des décorations client (CSD)** : impossible avec
+  libadwaita ; redevient possible au lot 9.
+- **Changer la couleur de fond en déposant une couleur** sur un terminal :
+  usage marginal.
+
+## À trancher
+
+- **Raccourcis par défaut** : ils diffèrent de Tilix (Ctrl+Shift+O y ouvre
+  une session, ici il splitte). Proposition : préréglage « Tilix » au choix,
+  appliqué par l'import, sans toucher aux raccourcis actuels.
+- **Onglets à la place de la sidebar** : option de Tilix, peu coûteuse
+  puisque `AdwTabView` est déjà là.
+- **Deux défauts pris pour ceux de Tilix** : le focus au survol et la copie
+  à la sélection sont **désactivés** dans le schéma Tilix, activés ici
+  (`config.rs` et `CLAUDE.md` affirment l'inverse pour le focus). Les garder
+  est possible, mais comme un choix de Rutile.
+
+## Vérification de chaque lot
 
 ```bash
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
+cargo +stable clippy --all-targets --all-features -- -D warnings
 cargo test
 ```
 
-puis vérification manuelle via `cargo run` (pas de test GTK automatisé, cf.
-CLAUDE.md) — aucun nouveau module GTK-free ne doit arriver sans tests
-unitaires `cargo test` (contrainte `split_tree.rs`/`broadcast.rs`).
-
-- Phase 1 : changer commande/font/scrollback/cursor d'un profil → le nouveau
-  terminal applique tout ; `exit_action=restart` relance le shell à la sortie
-- Phase 2 : passer en clair (Latte) sans casser le chrome ; choisir un
-  encodage non-UTF-8 → l'affichage s'y plie
-- Phase 3 : `rutile -w ~/projets -p dev -e 'nvim'` ouvre une fenêtre ciblée ;
-  `rutile -s session.toml` restaure la session nommée
-- Phase 4 : drag&drop réordonne la sidebar sans désynchroniser
-  `AdwTabView` ; un signet insère sa commande dans le terminal focus
-- Phase 5 : coller un bloc multiligne déclenche l'avertissement ; un trigger
-  regex→action applique sa règle dans un terminal ciblé
-- Phase 6 (sur demande) : quake bascule/affiche la fenêtre et rend le focus ;
-  l'extension Nautilus ouvre Rutile au bon répertoire ; les traductions fr
-  s'affichent sous `LANG=fr`
+puis vérification manuelle via `cargo run`, tant que les tests GTK du lot 0
+n'existent pas (cf. `CLAUDE.md`). Aucun nouveau module sans GTK n'arrive sans
+tests unitaires. Chaque lot met à jour la matrice de parité.
