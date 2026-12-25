@@ -1,6 +1,6 @@
 # Roadmap
 
-> **État réel au 2026-11-08 : série v0.13** (version exacte : badge Release
+> **État réel au 2026-12-25 : série v0.14** (version exacte : badge Release
 > du README / `CHANGELOG.md` / fenêtre « À propos », jamais en dur ici).
 > La parité avec Tilix a largement été atteinte (voir ✅ ci-dessous). Ce
 > document couvre **ce qui manque encore** pour la **parité fonctionnelle**
@@ -16,11 +16,11 @@
 > Ce document part du principe que les 4 piliers (split + broadcast +
 > sessions + thème) sont stables et utilisés au quotidien.
 
-## ✅ Déjà livré (v0.1 → v0.13)
+## ✅ Déjà livré (v0.1 → v0.14)
 
 Le socle de parité Tilix est **codé, testé et utilisé au quotidien**. La
 liste complète des livraisons est dans `CHANGELOG.md` ; voici l'état
-réel consolidé à la série **v0.13**.
+réel consolidé à la série **v0.14**.
 
 ### 4 piliers (v0.1) — stable et utilisé au quotidien
 
